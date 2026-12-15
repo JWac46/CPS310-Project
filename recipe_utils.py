@@ -33,3 +33,26 @@ def filter_by_category(recipes, category):
         for recipe in recipes
         if recipe["category"].lower() == category
     ]
+
+def favorite_recipe(recipes, filename="recipes.json"):
+    """Mark a recipe as favorite based on user selection."""
+    try:
+        selection = int(input("\nWould you like to add or remove a favorite recipe? Enter 1 for add, 2 for remove: "))
+    except ValueError:
+        print("Invalid selection.")
+        return
+    if selection not in [1, 2]:
+        print("Invalid selection.")
+        return
+
+    number = int(input("Enter recipe number to add/remove from favorites: "))
+    if number < 1 or number > len(recipes):
+        print("Invalid selection.")
+        return
+    recipe = recipes[number - 1]
+    recipe['favorite'] = (selection == 1)
+
+    with open(filename, "w", encoding="utf-8") as file:
+        json.dump(recipes, file, indent=4)
+
+        
