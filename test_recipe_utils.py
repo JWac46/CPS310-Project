@@ -79,3 +79,63 @@ def test_load_recipes_reads_json(tmp_path):
     ]
     recipe_file.write_text(json.dumps(sample), encoding="utf-8")
     assert load_recipes(recipe_file) == sample
+
+def test_favorite_recipe_marks_as_favorite(tmp_path, monkeypatch):
+    recipes = [
+        {"name": "Chicken Alfredo", "category": "Dinner", "favorite": False},
+        {"name": "Berry Smoothie", "category": "Snack", "favorite": False},
+    ]
+    recipe_file = tmp_path / "recipes.json"
+    recipe_file.write_text(json.dumps(recipes), encoding="utf-8")
+
+    # Simulate user input for adding a favorite
+    inputs = iter(["1", "1"])  # Add favorite for recipe 1
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    from recipe_utils import favorite_recipe
+
+    favorite_recipe(recipes, filename=recipe_file)
+
+    # Reload the recipes from the file to check if the favorite was saved
+    updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
+    assert updated_recipes[0]["favorite"] is True
+
+def test_favorite_recipe_removes_favorite(tmp_path, monkeypatch):
+    recipes = [
+        {"name": "Chicken Alfredo", "category": "Dinner", "favorite": True},
+        {"name": "Berry Smoothie", "category": "Snack", "favorite": False},
+    ]
+    recipe_file = tmp_path / "recipes.json"
+    recipe_file.write_text(json.dumps(recipes), encoding="utf-8")
+
+    # Simulate user input for removing a favorite
+    inputs = iter(["2", "1"])  # Remove favorite for recipe 1
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    from recipe_utils import favorite_recipe
+
+    favorite_recipe(recipes, filename=recipe_file)
+
+    # Reload the recipes from the file to check if the favorite was removed
+    updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
+    assert updated_recipes[0]["favorite"] is False
+
+def test_favorite_recipe_invalid_selection(tmp_path, monkeypatch):
+    recipes = [
+        {"name": "Chicken Alfredo", "category": "Dinner", "favorite": False},
+        {"name": "Berry Smoothie", "category": "Snack", "favorite": False},
+    ]
+    recipe_file = tmp_path / "recipes.json"
+    recipe_file.write_text(json.dumps(recipes), encoding="utf-8")
+
+    # Simulate user input for invalid selection
+    inputs = iter(["3"])  # Invalid selection (not 1 or 2)
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    from recipe_utils import favorite_recipe
+
+    favorite_recipe(recipes, filename=recipe_file)
+
+    # Reload the recipes from the file to check if no changes were made
+    updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
+    assert updated_recipes == recipes  # No changes should be made

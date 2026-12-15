@@ -57,7 +57,7 @@ def main():
     while True:
         print(f"\n{config['app_title']}")
         print("=" * len(config["app_title"]))
-        print("1. List all recipes")
+        print("1. List recipes")
         print("2. Search recipes by name")
         print("3. Filter recipes by category")
         print("4. View recipe details")
@@ -68,8 +68,11 @@ def main():
 
         if choice == "1":
             print("\n Would you like to see all recipes or only your favorites?")
-            choice = input("Enter 'all' for all recipes or 'favorites' for favorites: ").strip().lower()
-            if choice == "favorites":
+            choice = input("Enter '1' for all recipes or '2' for favorites: ").strip().lower()
+            if choice not in ["1", "2"]:
+                print("Invalid selection. Showing all recipes.")
+                choice = "1"
+            if choice == "2":
                 favorite_recipes = [recipe for recipe in recipes if recipe.get('favorite')]
                 list_recipes(favorite_recipes)
             else:
