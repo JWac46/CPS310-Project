@@ -1,6 +1,7 @@
 """Utility functions for the Recipe & Meal Planner."""
 
 import json
+import math
 
 
 def load_config(filename):
@@ -93,3 +94,89 @@ def seven_day_meal_plan(recipes, filename="meal_plan.json"):
     print(f"\nMeal plan saved to {filename}.")
 
     return meal_plan
+
+
+def grocery_list(meal_plan_file="meal_plan.json", output_file="grocery_list.txt"):
+    """Create an alphabetized grocery list from a saved meal plan."""
+    try:
+        with open(meal_plan_file, encoding="utf-8") as file:
+            meal_plan = json.load(file)
+    except FileNotFoundError:
+        print(f"Error: Meal plan file '{meal_plan_file}' was not found.")
+        return None
+    except json.JSONDecodeError as error:
+        print(f"Error: Meal plan file '{meal_plan_file}' contains invalid JSON: {error}")
+        return None
+    except UnicodeDecodeError as error:
+        print(f"Error: Meal plan file '{meal_plan_file}' could not be decoded: {error}")
+        return None
+    except OSError as error:
+        print(f"Error: Could not read meal plan file '{meal_plan_file}': {error}")
+        return None
+
+    if not isinstance(meal_plan, dict):
+        print("Error: Meal plan must be a JSON object of recipes.")
+        return None
+
+    ingredients_by_key = {}
+    for day, recipe in meal_plan.items():
+        if not isinstance(recipe, dict):
+            print(f"Error: Recipe for {day} must be a JSON object.")
+            return None
+
+        ingredients = recipe.get("ingredients")
+        if not isinstance(ingredients, list):
+            print(f"Error: Recipe for {day} must contain an ingredients list.")
+            return None
+
+        for index, ingredient in enumerate(ingredients, start=1):
+            if not isinstance(ingredient, dict):
+                print(f"Error: Ingredient {index} for {day} must be a JSON object.")
+                return None
+
+            name = ingredient.get("name")
+            unit = ingredient.get("unit")
+            quantity = ingredient.get("quantity")
+            if not isinstance(name, str) or not name.strip():
+                print(f"Error: Ingredient {index} for {day} has an invalid name.")
+                return None
+            if not isinstance(unit, str) or not unit.strip():
+                print(f"Error: Ingredient '{name}' for {day} has an invalid unit.")
+                return None
+            if (
+                isinstance(quantity, bool)
+                or not isinstance(quantity, (int, float))
+                or not math.isfinite(quantity)
+                or quantity < 0
+            ):
+                print(f"Error: Ingredient '{name}' for {day} has an invalid quantity.")
+                return None
+
+            key = (name.strip().casefold(), unit.strip().casefold())
+            if key not in ingredients_by_key:
+                ingredients_by_key[key] = [name.strip(), unit.strip(), quantity]
+            else:
+                ingredients_by_key[key][2] += quantity
+
+    rows = sorted(
+        ingredients_by_key.values(),
+        key=lambda item: (item[0].casefold(), item[1].casefold()),
+    )
+    lines = ["Grocery List", "============"]
+    lines.extend(
+        f"- {name}: {quantity:g} {unit}"
+        for name, unit, quantity in rows
+    )
+
+    try:
+        with open(output_file, "w", encoding="utf-8") as file:
+            file.write("\n".join(lines) + "\n")
+    except OSError as error:
+        print(f"Error: Could not write grocery list to '{output_file}': {error}")
+        return None
+
+    print(f"Grocery list saved to {output_file}.")
+    return rows
+
+
+

@@ -5,6 +5,7 @@ import json
 from recipe_utils import (
     filter_by_category,
     load_config,
+    grocery_list,
     load_recipes,
     search_by_name,
     seven_day_meal_plan,
@@ -201,3 +202,57 @@ def test_favorite_recipe_invalid_selection(tmp_path, monkeypatch):
     # Reload the recipes from the file to check if no changes were made
     updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
     assert updated_recipes == recipes  # No changes should be made
+
+def test_grocery_list_creates_alphabetized_list(tmp_path):
+    meal_plan = {
+        "Monday": {
+            "ingredients": [
+                {"name": "Chicken", "quantity": 2, "unit": "lbs"},
+                {"name": "Apples", "quantity": 3, "unit": "whole"}
+            ]
+        }
+    }
+
+    meal_file = tmp_path / "meal_plan.json"
+    output_file = tmp_path / "grocery_list.txt"
+    meal_file.write_text(json.dumps(meal_plan), encoding="utf-8")
+
+    result = grocery_list(meal_file, output_file)
+
+    assert result[0][0] == "Apples"
+    assert result[1][0] == "Chicken"
+    assert output_file.exists()
+
+
+def test_grocery_list_combines_ingredients(tmp_path):
+    meal_plan = {
+        "Monday": {
+            "ingredients": [
+                {"name": "Chicken", "quantity": 2, "unit": "lbs"}
+            ]
+        },
+        "Tuesday": {
+            "ingredients": [
+                {"name": "Chicken", "quantity": 3, "unit": "lbs"}
+            ]
+        }
+    }
+
+    meal_file = tmp_path / "meal_plan.json"
+    output_file = tmp_path / "grocery_list.txt"
+    meal_file.write_text(json.dumps(meal_plan), encoding="utf-8")
+
+    result = grocery_list(meal_file, output_file)
+
+    assert len(result) == 1
+    assert result[0][2] == 5
+
+
+def test_grocery_list_missing_file(tmp_path):
+    meal_file = tmp_path / "missing.json"
+    output_file = tmp_path / "grocery_list.txt"
+
+    result = grocery_list(meal_file, output_file)
+
+    assert result is None
+    assert not output_file.exists()
