@@ -55,4 +55,41 @@ def favorite_recipe(recipes, filename="recipes.json"):
     with open(filename, "w", encoding="utf-8") as file:
         json.dump(recipes, file, indent=4)
 
-        
+
+def seven_day_meal_plan(recipes, filename="meal_plan.json"):
+    """Create, save, and return a plan with one recipe for each day."""
+    days = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    if not recipes:
+        print("\nNo recipes available to add to a meal plan.")
+        return {}
+
+    print("\nRecipes")
+    print("-------")
+    for index, recipe in enumerate(recipes, start=1):
+        print(f"{index}. {recipe['name']}")
+
+    meal_plan = {}
+    for day in days:
+        while True:
+            try:
+                selection = int(input(f"Choose a recipe number for {day}: "))
+            except ValueError:
+                print("Invalid selection. Enter a recipe number.")
+                continue
+
+            if 1 <= selection <= len(recipes):
+                meal_plan[day] = recipes[selection - 1]
+                break
+
+            print(f"Invalid selection. Choose a number from 1 to {len(recipes)}.")
+
+    print("\n7 Day Meal Plan")
+    print("---------------")
+    for day, recipe in meal_plan.items():
+        print(f"{day}: {recipe['name']}")
+
+    with open(filename, "w", encoding="utf-8") as file:
+        json.dump(meal_plan, file, indent=4)
+    print(f"\nMeal plan saved to {filename}.")
+
+    return meal_plan
