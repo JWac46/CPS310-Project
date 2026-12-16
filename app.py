@@ -3,6 +3,7 @@
 from recipe_utils import (
     favorite_recipe,
     filter_by_category,
+    grocery_list,
     load_config,
     load_recipes,
     search_by_name,
@@ -70,7 +71,8 @@ def main():
         print("4. View recipe details")
         print("5. Favorite recipe")
         print("6. 7 Day Meal Plan")
-        print("7. Exit")
+        print("7. Grocery List")
+        print("8. Exit")
 
         choice = input("\nChoose an option: ").strip()
 
@@ -99,6 +101,8 @@ def main():
         elif choice == "6":
             seven_day_meal_plan(recipes)
         elif choice == "7":
+            grocery_list()
+        elif choice == "8":
             print("Goodbye!")
             break
         else:

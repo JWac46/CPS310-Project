@@ -12,6 +12,7 @@ The application currently supports:
 - viewing recipe details
 - favorite recipies
 - creating a weekly meal plan with one recipe for each day and saving it to `meal_plan.json`
+- creating an alphabetical grocery list with combined ingredient quantities and saving it to `grocery_list.txt`
 - loading basic configuration from `config.json`
 
 This is intentionally a **starter project**, not a finished application.

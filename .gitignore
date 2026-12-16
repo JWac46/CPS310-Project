@@ -1,3 +1,5 @@
 .venv/
 __pycache__/
 .pytest_cache/
+meal_plan.json
+grocery_list.txt

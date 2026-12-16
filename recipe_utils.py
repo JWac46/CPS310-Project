@@ -1,6 +1,7 @@
 """Utility functions for the Recipe & Meal Planner."""
 
 import json
+import math
 
 
 def load_config(filename):
@@ -93,3 +94,90 @@ def seven_day_meal_plan(recipes, filename="meal_plan.json"):
     print(f"\nMeal plan saved to {filename}.")
 
     return meal_plan
+
+
+def grocery_list(meal_plan_filename="meal_plan.json", output_filename="grocery_list.txt"):
+    """Create an alphabetical text grocery list from a saved meal plan."""
+    try:
+        with open(meal_plan_filename, encoding="utf-8") as file:
+            meal_plan = json.load(file)
+    except FileNotFoundError:
+        print(f"Error: meal plan file '{meal_plan_filename}' was not found.")
+        return False
+
+    totals = {}
+    for day, recipe in meal_plan.items():
+        if not isinstance(recipe, dict):
+            print(f"Error: meal plan entry for {day} must be a recipe object.")
+            return False
+
+        ingredients = recipe.get("ingredients")
+        if not isinstance(ingredients, list):
+            print(f"Error: meal plan entry for {day} must contain an ingredients list.")
+            return False
+
+        for index, ingredient in enumerate(ingredients, start=1):
+            if not isinstance(ingredient, dict):
+                print(f"Error: ingredient {index} for {day} must be an object.")
+                return False
+
+            name = ingredient.get("name")
+            unit = ingredient.get("unit")
+            quantity = ingredient.get("quantity")
+            if not isinstance(name, str) or not name.strip():
+                print(f"Error: ingredient {index} for {day} must have a name.")
+                return False
+            if not isinstance(unit, str) or not unit.strip():
+                print(f"Error: ingredient '{name}' for {day} must have a unit.")
+                return False
+            if (
+                isinstance(quantity, bool)
+                or not isinstance(quantity, (int, float))
+                or (isinstance(quantity, float) and not math.isfinite(quantity))
+            ):
+                print(f"Error: ingredient '{name}' for {day} must have a finite numeric quantity.")
+                return False
+
+            normalized_name = name.strip()
+            normalized_unit = unit.strip()
+            key = (normalized_name.casefold(), normalized_unit.casefold())
+            if key in totals:
+                try:
+                    total = totals[key]["quantity"] + quantity
+                except OverflowError:
+                    print(f"Error: total quantity for '{normalized_name}' is too large.")
+                    return False
+                if isinstance(total, float) and not math.isfinite(total):
+                    print(f"Error: total quantity for '{normalized_name}' is too large.")
+                    return False
+                totals[key]["quantity"] = total
+            else:
+                totals[key] = {
+                    "name": normalized_name,
+                    "unit": normalized_unit,
+                    "quantity": quantity,
+                }
+
+    lines = ["Grocery List", "============="]
+    if totals:
+        for item in sorted(
+            totals.values(),
+            key=lambda entry: (entry["name"].casefold(), entry["unit"].casefold()),
+        ):
+            quantity = item["quantity"]
+            formatted_quantity = str(quantity) if isinstance(quantity, int) else f"{quantity:g}"
+            lines.append(
+                f"- {item['name']}: {formatted_quantity} {item['unit']}"
+            )
+    else:
+        lines.append("- No ingredients found.")
+
+    try:
+        with open(output_filename, "w", encoding="utf-8") as file:
+            file.write("\n".join(lines) + "\n")
+    except (OSError, UnicodeError) as error:
+        print(f"Error: could not write grocery list to '{output_filename}': {error}.")
+        return False
+
+    print(f"Grocery list saved to {output_filename}.")
+    return True

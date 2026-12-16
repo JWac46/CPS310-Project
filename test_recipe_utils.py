@@ -4,6 +4,7 @@ import json
 
 from recipe_utils import (
     filter_by_category,
+    grocery_list,
     load_config,
     load_recipes,
     search_by_name,
@@ -140,6 +141,59 @@ def test_seven_day_meal_plan_reprompts_for_invalid_recipe_number(
 def test_seven_day_meal_plan_handles_no_recipes(capsys):
     assert seven_day_meal_plan([]) == {}
     assert "No recipes available" in capsys.readouterr().out
+
+
+def test_grocery_list_sorts_and_combines_matching_ingredients(tmp_path, capsys):
+    meal_plan_file = tmp_path / "meal_plan.json"
+    grocery_file = tmp_path / "grocery_list.txt"
+    meal_plan_file.write_text(
+        json.dumps(
+            {
+                "Sunday": {
+                    "ingredients": [
+                        {"name": "Chicken Breast", "quantity": 1.5, "unit": "lb"},
+                        {"name": "apples", "quantity": 2, "unit": "whole"},
+                    ]
+                },
+                "Monday": {
+                    "ingredients": [
+                        {"name": "chicken breast", "quantity": 0.75, "unit": "LB"},
+                    ]
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    assert grocery_list(meal_plan_file, grocery_file) is True
+
+    contents = grocery_file.read_text(encoding="utf-8")
+    assert contents.splitlines() == [
+        "Grocery List",
+        "=============",
+        "- apples: 2 whole",
+        "- Chicken Breast: 2.25 lb",
+    ]
+    assert f"Grocery list saved to {grocery_file}." in capsys.readouterr().out
+
+
+def test_grocery_list_reports_missing_meal_plan(tmp_path, capsys):
+    output_file = tmp_path / "grocery_list.txt"
+
+    assert grocery_list(tmp_path / "missing.json", output_file) is False
+
+    assert "was not found" in capsys.readouterr().out
+    assert not output_file.exists()
+
+
+def test_grocery_list_reports_invalid_meal_plan_data(tmp_path, capsys):
+    meal_plan_file = tmp_path / "meal_plan.json"
+    meal_plan_file.write_text('{"Sunday": {"ingredients": [{"name": "rice"}]}}', encoding="utf-8")
+
+    assert grocery_list(meal_plan_file, tmp_path / "grocery_list.txt") is False
+
+    assert "must have a unit" in capsys.readouterr().out
+
 
 
 def test_favorite_recipe_marks_as_favorite(tmp_path, monkeypatch):
