@@ -10,6 +10,8 @@ The application currently supports:
 - searching recipes by name
 - filtering recipes by category
 - viewing recipe details
+- favorite recipies
+- creating a weekly meal plan with one recipe for each day and saving it to `meal_plan.json`
 - loading basic configuration from `config.json`
 
 This is intentionally a **starter project**, not a finished application.
