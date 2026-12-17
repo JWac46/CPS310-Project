@@ -1,6 +1,14 @@
 """CPS 310 Recipe & Meal Planner starter application."""
 
-from recipe_utils import filter_by_category, load_config, load_recipes, search_by_name
+from recipe_utils import (
+    favorite_recipe,
+    filter_by_category,
+    grocery_list,
+    load_config,
+    load_recipes,
+    search_by_name,
+    seven_day_meal_plan,
+)
 
 
 def display_recipe(recipe):
@@ -47,6 +55,8 @@ def choose_recipe(recipes):
     display_recipe(recipes[selection - 1])
 
 
+
+
 def main():
     """Run the starter Recipe & Meal Planner."""
     config = load_config("config.json")
@@ -55,16 +65,28 @@ def main():
     while True:
         print(f"\n{config['app_title']}")
         print("=" * len(config["app_title"]))
-        print("1. List all recipes")
+        print("1. List recipes")
         print("2. Search recipes by name")
         print("3. Filter recipes by category")
         print("4. View recipe details")
-        print("5. Exit")
+        print("5. Favorite recipe")
+        print("6. 7 Day Meal Plan")
+        print("7. Grocery List")
+        print("8. Exit")
 
         choice = input("\nChoose an option: ").strip()
 
         if choice == "1":
-            list_recipes(recipes)
+            print("\n Would you like to see all recipes or only your favorites?")
+            choice = input("Enter '1' for all recipes or '2' for favorites: ").strip().lower()
+            if choice not in ["1", "2"]:
+                print("Invalid selection. Showing all recipes.")
+                choice = "1"
+            if choice == "2":
+                favorite_recipes = [recipe for recipe in recipes if recipe.get('favorite')]
+                list_recipes(favorite_recipes)
+            else:
+                list_recipes(recipes)
         elif choice == "2":
             term = input("Enter recipe name: ").strip()
             list_recipes(search_by_name(recipes, term))
@@ -74,10 +96,17 @@ def main():
         elif choice == "4":
             choose_recipe(recipes)
         elif choice == "5":
+            list_recipes(recipes)
+            favorite_recipe(recipes)
+        elif choice == "6":
+            seven_day_meal_plan(recipes)
+        elif choice == "7":
+            grocery_list()
+        elif choice == "8":
             print("Goodbye!")
             break
         else:
-            print("Invalid option. Please choose 1-5.")
+            print("Invalid option. Please choose 1-8.")
 
 
 if __name__ == "__main__":

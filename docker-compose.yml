@@ -1,0 +1,10 @@
+
+services:
+  app:
+    build: .
+    container_name: recipe-planner
+    working_dir: /app
+    volumes:
+      - .:/app
+    stdin_open: true
+    tty: true

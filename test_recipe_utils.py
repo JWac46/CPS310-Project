@@ -2,7 +2,14 @@
 
 import json
 
-from recipe_utils import filter_by_category, load_config, load_recipes, search_by_name
+from recipe_utils import (
+    filter_by_category,
+    load_config,
+    grocery_list,
+    load_recipes,
+    search_by_name,
+    seven_day_meal_plan,
+)
 
 
 def test_search_by_name_finds_partial_match():
@@ -79,3 +86,173 @@ def test_load_recipes_reads_json(tmp_path):
     ]
     recipe_file.write_text(json.dumps(sample), encoding="utf-8")
     assert load_recipes(recipe_file) == sample
+
+
+def test_seven_day_meal_plan_assigns_and_saves_one_recipe_per_day(
+    tmp_path, monkeypatch, capsys
+):
+    recipes = [
+        {"name": "Recipe One"},
+        {"name": "Recipe Two"},
+    ]
+    inputs = iter(["1", "2", "1", "2", "1", "2", "1"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    plan_file = tmp_path / "meal_plan.json"
+
+    plan = seven_day_meal_plan(recipes, filename=plan_file)
+
+    assert list(plan) == [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+    ]
+    assert [plan[day] for day in plan] == [
+        recipes[0],
+        recipes[1],
+        recipes[0],
+        recipes[1],
+        recipes[0],
+        recipes[1],
+        recipes[0],
+    ]
+    assert json.loads(plan_file.read_text(encoding="utf-8")) == plan
+    output = capsys.readouterr().out
+    assert "Wednesday: Recipe Two" in output
+    assert f"Meal plan saved to {plan_file}." in output
+
+
+def test_seven_day_meal_plan_reprompts_for_invalid_recipe_number(
+    tmp_path, monkeypatch
+):
+    recipes = [{"name": "Recipe One"}]
+    inputs = iter(["not a number", "0"] + ["1"] * 7)
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    plan = seven_day_meal_plan(recipes, filename=tmp_path / "meal_plan.json")
+
+    assert len(plan) == 7
+    assert all(recipe is recipes[0] for recipe in plan.values())
+
+
+def test_seven_day_meal_plan_handles_no_recipes(capsys):
+    assert seven_day_meal_plan([]) == {}
+    assert "No recipes available" in capsys.readouterr().out
+
+
+def test_favorite_recipe_marks_as_favorite(tmp_path, monkeypatch):
+    recipes = [
+        {"name": "Chicken Alfredo", "category": "Dinner", "favorite": False},
+        {"name": "Berry Smoothie", "category": "Snack", "favorite": False},
+    ]
+    recipe_file = tmp_path / "recipes.json"
+    recipe_file.write_text(json.dumps(recipes), encoding="utf-8")
+
+    # Simulate user input for adding a favorite
+    inputs = iter(["1", "1"])  # Add favorite for recipe 1
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    from recipe_utils import favorite_recipe
+
+    favorite_recipe(recipes, filename=recipe_file)
+
+    # Reload the recipes from the file to check if the favorite was saved
+    updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
+    assert updated_recipes[0]["favorite"] is True
+
+def test_favorite_recipe_removes_favorite(tmp_path, monkeypatch):
+    recipes = [
+        {"name": "Chicken Alfredo", "category": "Dinner", "favorite": True},
+        {"name": "Berry Smoothie", "category": "Snack", "favorite": False},
+    ]
+    recipe_file = tmp_path / "recipes.json"
+    recipe_file.write_text(json.dumps(recipes), encoding="utf-8")
+
+    # Simulate user input for removing a favorite
+    inputs = iter(["2", "1"])  # Remove favorite for recipe 1
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    from recipe_utils import favorite_recipe
+
+    favorite_recipe(recipes, filename=recipe_file)
+
+    # Reload the recipes from the file to check if the favorite was removed
+    updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
+    assert updated_recipes[0]["favorite"] is False
+
+def test_favorite_recipe_invalid_selection(tmp_path, monkeypatch):
+    recipes = [
+        {"name": "Chicken Alfredo", "category": "Dinner", "favorite": False},
+        {"name": "Berry Smoothie", "category": "Snack", "favorite": False},
+    ]
+    recipe_file = tmp_path / "recipes.json"
+    recipe_file.write_text(json.dumps(recipes), encoding="utf-8")
+
+    # Simulate user input for invalid selection
+    inputs = iter(["3"])  # Invalid selection (not 1 or 2)
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    from recipe_utils import favorite_recipe
+
+    favorite_recipe(recipes, filename=recipe_file)
+
+    # Reload the recipes from the file to check if no changes were made
+    updated_recipes = json.loads(recipe_file.read_text(encoding="utf-8"))
+    assert updated_recipes == recipes  # No changes should be made
+
+def test_grocery_list_creates_alphabetized_list(tmp_path):
+    meal_plan = {
+        "Monday": {
+            "ingredients": [
+                {"name": "Chicken", "quantity": 2, "unit": "lbs"},
+                {"name": "Apples", "quantity": 3, "unit": "whole"}
+            ]
+        }
+    }
+
+    meal_file = tmp_path / "meal_plan.json"
+    output_file = tmp_path / "grocery_list.txt"
+    meal_file.write_text(json.dumps(meal_plan), encoding="utf-8")
+
+    result = grocery_list(meal_file, output_file)
+
+    assert result[0][0] == "Apples"
+    assert result[1][0] == "Chicken"
+    assert output_file.exists()
+
+
+def test_grocery_list_combines_ingredients(tmp_path):
+    meal_plan = {
+        "Monday": {
+            "ingredients": [
+                {"name": "Chicken", "quantity": 2, "unit": "lbs"}
+            ]
+        },
+        "Tuesday": {
+            "ingredients": [
+                {"name": "Chicken", "quantity": 3, "unit": "lbs"}
+            ]
+        }
+    }
+
+    meal_file = tmp_path / "meal_plan.json"
+    output_file = tmp_path / "grocery_list.txt"
+    meal_file.write_text(json.dumps(meal_plan), encoding="utf-8")
+
+    result = grocery_list(meal_file, output_file)
+
+    assert len(result) == 1
+    assert result[0][2] == 5
+
+
+def test_grocery_list_missing_file(tmp_path):
+    meal_file = tmp_path / "missing.json"
+    output_file = tmp_path / "grocery_list.txt"
+
+    result = grocery_list(meal_file, output_file)
+
+    assert result is None
+    assert not output_file.exists()
